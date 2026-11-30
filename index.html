@@ -161,11 +161,6 @@
   <div class="bm-divider"></div>
   <button class="bm-btn" id="btn-metric" onclick="setUnits('metric')">Metric</button>
 </div>
-<div id="units-selector">
-  <button class="bm-btn active" id="btn-imperial" onclick="setUnits('imperial')">Imperial</button>
-  <div class="bm-divider"></div>
-  <button class="bm-btn" id="btn-metric" onclick="setUnits('metric')">Metric</button>
-</div>
 <div id="basemap-selector">
   <button class="bm-btn active" id="btn-map" onclick="setBasemap('map')">Map</button>
   <div class="bm-divider"></div>
@@ -187,20 +182,8 @@ const RESORTS_GEOJSON = {"type": "FeatureCollection", "features": [{"type": "Fea
 const CIRCLE_LAYER = {"id": "resort-dots", "type": "circle", "source": "resorts", "paint": {"circle-radius": 6, "circle-color": ["interpolate", ["linear"], ["get", "risk_winsorized"], 0, "#2ecc71", 0.33, "#f1c40f", 0.66, "#e74c3c", 1.0, "#7b0d1e"], "circle-stroke-color": "white", "circle-stroke-width": 1, "circle-opacity": 0.9}};
 
 const BASEMAPS = {
-  map: {
-    version: 8,
-    sources: { carto: {
-      type: 'raster',
-      tiles: [
-        'https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-        'https://b.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png',
-        'https://c.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png'
-      ],
-      tileSize: 256,
-      attribution: '&copy; CartoDB &copy; OpenStreetMap contributors'
-    }},
-    layers: [{ id: 'carto', type: 'raster', source: 'carto' }]
-  },
+  // CARTO raster tiles now require an API key; OpenFreeMap is keyless
+  map: 'https://tiles.openfreemap.org/styles/positron',
   satellite: {
     version: 8,
     sources: { esri: {
@@ -281,8 +264,8 @@ function addResortLayer() {
   if (!map.getLayer('resort-dots')) map.addLayer(CIRCLE_LAYER);
 }
 
-map.on('load', () => {
-  addResortLayer();
+map.on('style.load', addResortLayer);
+(() => {
 
   map.on('mousemove', 'resort-dots', (e) => {
     map.getCanvas().style.cursor = 'pointer';
@@ -340,7 +323,6 @@ map.on('load', () => {
         Temp trend: ${temp}
       `)
       .addTo(map);
-    e.stopPropagation();
   });
 
   map.on('click', (e) => {
@@ -349,7 +331,7 @@ map.on('load', () => {
       hideAutocomplete();
     }
   });
-});
+})();
 
 document.addEventListener('click', (e) => {
   if (!document.getElementById('search-wrapper').contains(e.target)) hideAutocomplete();
@@ -445,21 +427,12 @@ function setUnits(name) {
   if (activePopup) { activePopup.remove(); activePopup = null; }
 }
 
-function setUnits(name) {
-  if (name === currentUnits) return;
-  currentUnits = name;
-  document.querySelectorAll('#units-selector .bm-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('btn-' + name).classList.add('active');
-  if (activePopup) { activePopup.remove(); activePopup = null; }
-}
-
 function setBasemap(name) {
   if (name === currentBasemap) return;
   currentBasemap = name;
-  document.querySelectorAll('.bm-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#basemap-selector .bm-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('btn-' + name).classList.add('active');
-  map.setStyle(BASEMAPS[name]);
-  map.once('styledata', addResortLayer);
+  map.setStyle(BASEMAPS[name], { diff: false }); // full reload so style.load re-adds the dots
 }
 </script>
 </body>
